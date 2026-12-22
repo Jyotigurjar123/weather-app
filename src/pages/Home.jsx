@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 
 import Navbar from "../components/Navbar";
 import SearchBar from "../components/SearchBar";
@@ -37,7 +37,7 @@ function Home() {
   });
 
   // Fetch weather
-  const fetchWeather = async (city) => {
+  const fetchWeather = useCallback(async (city) => {
     const trimmedCity = String(city || "").trim();
 
     if (!trimmedCity) {
@@ -63,21 +63,15 @@ function Home() {
       setWeather(data);
 
       // Save recent search
-      const updatedCities = [
-        data.location.name + ", " + data.location.country,
-        ...recentCities.filter(
-          (city) =>
-            city.toLowerCase() !==
-            (data.location.name + ", " + data.location.country).toLowerCase()
+      const newCity =
+        data.location.name + ", " + data.location.country;
+
+      setRecentCities((prevCities) => [
+        newCity,
+        ...prevCities.filter(
+          (city) => city.toLowerCase() !== newCity.toLowerCase()
         ),
-      ].slice(0, 5);
-
-      setRecentCities(updatedCities);
-
-      localStorage.setItem(
-        "recentCities",
-        JSON.stringify(updatedCities)
-      );
+      ].slice(0, 5));
 
     } catch (error) {
       console.error(
@@ -95,12 +89,20 @@ function Home() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  // Save recent searches whenever they change
+  useEffect(() => {
+    localStorage.setItem(
+      "recentCities",
+      JSON.stringify(recentCities)
+    );
+  }, [recentCities]);
 
   // Load default weather
   useEffect(() => {
     fetchWeather("Delhi, India");
-  }, []);
+  }, [fetchWeather]);
 
   // Retry last search
   const handleRetry = () => {
@@ -118,16 +120,17 @@ function Home() {
 
       <Navbar />
 
-<main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+
         {/* Page Heading */}
         <div className="text-center">
-<h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
-  Weather Forecast
-</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
+            Weather Forecast
+          </h1>
+
           <p className="mt-3 text-gray-400">
             Get real-time weather updates for any city.
           </p>
-
         </div>
 
         {/* Search Bar */}
@@ -138,7 +141,6 @@ function Home() {
 
         {/* Temperature Toggle */}
         <div className="mt-5 flex justify-center">
-
           <button
             onClick={() =>
               setUnit(unit === "C" ? "F" : "C")
@@ -150,9 +152,7 @@ function Home() {
             <span className="ml-2 text-blue-400">
               {unit === "C" ? "°C" : "°F"}
             </span>
-
           </button>
-
         </div>
 
         {/* Recent Searches */}
@@ -198,47 +198,40 @@ function Home() {
         )}
 
         {/* Weather Information */}
-{weather && (
-<div
-  id="forecast"
-  className="mt-8 space-y-6 scroll-mt-24 sm:mt-10 sm:space-y-8"
->
-    <CurrentWeather weather={weather} unit={unit} />
+        {weather && (
+          <div
+            id="forecast"
+            className="mt-8 space-y-6 scroll-mt-24 sm:mt-10 sm:space-y-8"
+          >
+            <CurrentWeather weather={weather} unit={unit} />
 
-    <WeatherDetails weather={weather} unit={unit} />
+            <WeatherDetails weather={weather} unit={unit} />
 
-    <HourlyForecast weather={weather} unit={unit} />
+            <HourlyForecast weather={weather} unit={unit} />
 
-    <WeeklyForecast weather={weather} unit={unit} />
+            <WeeklyForecast weather={weather} unit={unit} />
+          </div>
+        )}
 
-  </div>
-)}
+        {/* About Section */}
+        <section
+          id="about"
+          className="mt-16 border-t border-gray-800 pt-8 text-center"
+        >
+          <h2 className="text-2xl font-bold">
+            About WeatherNow
+          </h2>
 
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-gray-400">
+            WeatherNow helps you check current weather conditions,
+            hourly forecasts and upcoming weather updates for
+            different cities around the world.
+          </p>
+        </section>
 
-
-<section
-  id="about"
-  className="mt-16 border-t border-gray-800 pt-8 text-center"
->
-  <h2 className="text-2xl font-bold">
-    About WeatherNow
-  </h2>
-
-  <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-gray-400">
-    WeatherNow helps you check current weather conditions,
-    hourly forecasts and upcoming weather updates for
-    different cities around the world.
-  </p>
-</section>
-
-
-<Footer />
+        <Footer />
 
       </main>
-
-
-
-
     </div>
   );
 }
